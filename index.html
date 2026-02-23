@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AquaFlow — charity: water</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow: #FFC907;
+    --yellow-light: #FFF3C4;
+    --yellow-glow: rgba(255, 201, 7, 0.4);
+    --blue: #0077C8;
+    --blue-dark: #005A9E;
+    --blue-deeper: #003D6B;
+    --teal: #00D4D7;
+    --teal-dim: #00A5A8;
+    --green: #6BBE4A;
+    --dark: #0F1923;
+    --dark2: #1A2733;
+    --white: #FFFFFF;
+    --gray: #94A3B8;
+    --red: #EF4444;
+    --cell-bg: #0D3B5E;
+    --cell-border: #1A5A8A;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--white);
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .screen {
+    position: fixed; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center;
+    transition: opacity 0.4s, transform 0.4s;
+    overflow-y: auto;
+  }
+  .screen.hidden { opacity: 0; transform: scale(0.96); pointer-events: none; z-index: 0; }
+
+  /* START */
+  #startScreen {
+    justify-content: center; padding: 40px 24px; text-align: center;
+    background: linear-gradient(180deg, var(--dark) 0%, var(--dark2) 100%);
+  }
+  .logo-mark {
+    width: 72px; height: 72px; background: var(--yellow); border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; font-size: 36px;
+    margin: 0 auto 16px; box-shadow: 0 8px 32px var(--yellow-glow);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 8px 32px var(--yellow-glow); transform: scale(1); }
+    50% { box-shadow: 0 12px 48px rgba(255,201,7,0.5); transform: scale(1.03); }
+  }
+  .brand-tag { font-family:'Outfit'; font-size:0.7rem; letter-spacing:3px; text-transform:uppercase; color:var(--gray); margin-bottom:32px; }
+  .game-title { font-family:'Outfit'; font-size:clamp(3rem,12vw,4.5rem); font-weight:900; line-height:0.95; margin-bottom:8px; color:white; }
+  .game-title span { color: var(--teal); }
+  .tagline { font-size:1rem; color:var(--gray); margin-bottom:48px; line-height:1.5; max-width:320px; }
+  .start-btn {
+    width:100%; max-width:300px; padding:20px; background:var(--yellow);
+    border:none; border-radius:100px; font-family:'Outfit'; font-size:1.2rem;
+    font-weight:700; color:var(--dark); cursor:pointer;
+    box-shadow:0 8px 32px var(--yellow-glow); transition:all 0.2s; margin-bottom:16px;
+  }
+  .start-btn:hover { transform:translateY(-2px); }
+  .start-btn:active { transform:translateY(0); }
+  .how-link { font-size:0.9rem; color:var(--blue); font-weight:600; cursor:pointer; border:none; background:none; margin-bottom:40px; }
+  .water-fact-box {
+    background:rgba(0,119,200,0.12); border:1px solid rgba(0,119,200,0.25);
+    border-radius:16px; padding:16px 20px; max-width:340px; text-align:left;
+    font-size:0.8rem; color:rgba(255,255,255,0.7); line-height:1.5;
+  }
+  .water-fact-box strong { color:var(--teal); }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+    z-index:100; display:flex; align-items:center; justify-content:center; padding:24px;
+    opacity:0; pointer-events:none; transition:opacity 0.3s;
+  }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .modal { background:var(--dark2); border-radius:24px; padding:32px 28px; max-width:380px; width:100%; border:1px solid rgba(255,255,255,0.1); }
+  .modal h2 { font-family:'Outfit'; font-size:1.4rem; font-weight:700; margin-bottom:20px; text-align:center; }
+  .how-step { display:flex; gap:14px; margin-bottom:18px; }
+  .how-icon { width:40px; height:40px; background:rgba(255,255,255,0.08); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .how-text { font-size:0.85rem; color:var(--gray); line-height:1.5; }
+  .how-text b { color:var(--white); }
+  .modal-close { width:100%; padding:14px; background:var(--yellow); border:none; border-radius:100px; font-family:'Outfit'; font-size:1rem; font-weight:600; color:var(--dark); cursor:pointer; margin-top:8px; }
+
+  /* GAME */
+  #gameScreen {
+    background: linear-gradient(180deg, #002B4A 0%, #001A2E 100%);
+    padding: 10px 14px; justify-content: flex-start;
+  }
+  .game-header { width:100%; max-width:500px; display:flex; justify-content:space-between; align-items:center; padding:6px 2px; margin-bottom:6px; }
+  .level-label { font-family:'Outfit'; font-size:0.75rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; opacity:0.8; }
+  .pause-btn { width:36px; height:36px; background:rgba(255,255,255,0.1); border:none; border-radius:10px; color:white; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+  .stats-bar { width:100%; max-width:500px; display:flex; justify-content:space-around; background:rgba(0,0,0,0.3); border-radius:16px; padding:12px 8px; margin-bottom:10px; }
+  .stat { text-align:center; }
+  .stat-label { font-size:0.6rem; text-transform:uppercase; letter-spacing:1.2px; opacity:0.5; margin-bottom:2px; }
+  .stat-value { font-family:'Outfit'; font-size:1.3rem; font-weight:700; }
+  .stat-value.timer-warn { color:var(--red); animation:tp 0.5s infinite; }
+  .stat-value.timer-normal { color:var(--yellow); }
+  @keyframes tp { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* GRID */
+  .grid-area { flex:1; display:flex; align-items:center; justify-content:center; width:100%; max-width:500px; padding:4px 0; }
+  .grid { display:grid; gap:6px; width:100%; max-width:380px; }
+  .cell {
+    background: var(--cell-bg);
+    border: 2.5px solid var(--cell-border);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s; position: relative;
+    aspect-ratio: 1;
+  }
+  .cell:hover { background: #164D75; border-color: #2A7AB5; }
+  .cell:active { transform: scale(0.9); }
+  .cell.source { background:rgba(0,165,168,0.25); border-color:var(--teal-dim); box-shadow:0 0 12px rgba(0,212,215,0.2); }
+  .cell.target { background:rgba(255,201,7,0.15); border-color:rgba(255,201,7,0.5); box-shadow:0 0 12px rgba(255,201,7,0.15); }
+  .cell.flowing {
+    background:rgba(0,180,183,0.25); border-color:var(--teal);
+    box-shadow:0 0 16px rgba(0,212,215,0.3), inset 0 0 12px rgba(0,212,215,0.15);
+    animation: fg 2s ease-in-out infinite;
+  }
+  @keyframes fg {
+    0%,100% { box-shadow:0 0 12px rgba(0,212,215,0.25),inset 0 0 8px rgba(0,212,215,0.1); }
+    50% { box-shadow:0 0 24px rgba(0,212,215,0.4),inset 0 0 16px rgba(0,212,215,0.2); }
+  }
+  .cell .emoji { font-size:clamp(20px,6vw,32px); }
+
+  .game-hint { font-size:0.72rem; color:rgba(255,255,255,0.4); text-align:center; padding:5px 0; max-width:500px; width:100%; }
+  .community-bar { width:100%; max-width:500px; background:rgba(0,0,0,0.3); border-radius:16px; padding:12px 16px; display:flex; align-items:center; gap:14px; margin-top:6px; margin-bottom:6px; }
+  .comm-icon { width:42px; height:42px; background:var(--yellow); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+  .comm-info { flex:1; }
+  .comm-name { font-weight:700; font-size:0.85rem; }
+  .comm-progress { height:6px; background:rgba(255,255,255,0.1); border-radius:100px; margin-top:6px; overflow:hidden; }
+  .comm-fill { height:100%; background:linear-gradient(90deg,var(--teal-dim),var(--green)); border-radius:100px; transition:width 0.6s; }
+  .comm-count { font-size:0.7rem; opacity:0.5; margin-top:4px; }
+
+  /* COMPLETE */
+  #completeScreen { background:linear-gradient(180deg,var(--dark),var(--dark2)); justify-content:center; padding:40px 24px; text-align:center; }
+  .complete-emoji { font-size:72px; margin-bottom:12px; animation:cb 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes cb { 0%{transform:scale(0) rotate(-20deg)} 100%{transform:scale(1) rotate(0)} }
+  .complete-title { font-family:'Outfit'; font-size:2rem; font-weight:800; margin-bottom:4px; }
+  .complete-sub { color:var(--gray); margin-bottom:28px; font-size:0.9rem; }
+  .score-cards { display:flex; gap:12px; margin-bottom:28px; max-width:360px; width:100%; }
+  .score-card { flex:1; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:16px 8px; text-align:center; }
+  .score-card-icon { font-size:24px; margin-bottom:4px; }
+  .score-card-num { font-family:'Outfit'; font-size:1.4rem; font-weight:700; }
+  .score-card-lbl { font-size:0.65rem; color:var(--gray); text-transform:uppercase; letter-spacing:0.5px; }
+  .fact-card { background:linear-gradient(135deg,var(--blue),var(--blue-dark)); border-radius:16px; padding:20px; margin-bottom:28px; max-width:360px; width:100%; text-align:left; }
+  .fact-tag { font-size:0.6rem; text-transform:uppercase; letter-spacing:1.5px; opacity:0.7; margin-bottom:8px; }
+  .fact-text { font-size:0.85rem; line-height:1.6; }
+  .btn-group { display:flex; flex-direction:column; gap:10px; max-width:300px; width:100%; }
+  .btn-primary { padding:18px; background:var(--yellow); border:none; border-radius:100px; font-family:'Outfit'; font-size:1.1rem; font-weight:700; color:var(--dark); cursor:pointer; box-shadow:0 6px 24px var(--yellow-glow); transition:all 0.2s; }
+  .btn-primary:hover { transform:translateY(-2px); }
+  .btn-secondary { padding:16px; background:transparent; border:2px solid var(--blue); border-radius:100px; font-family:'DM Sans'; font-size:0.9rem; font-weight:600; color:var(--blue); cursor:pointer; }
+
+  /* GAME OVER */
+  #gameOverScreen { background:linear-gradient(180deg,var(--dark),var(--dark2)); justify-content:center; padding:40px 24px; text-align:center; }
+  .over-emoji { font-size:60px; margin-bottom:12px; }
+  .over-title { font-family:'Outfit'; font-size:1.8rem; font-weight:800; margin-bottom:4px; }
+  .over-sub { color:var(--gray); margin-bottom:24px; font-size:0.85rem; }
+  .summary-card { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:20px; max-width:340px; width:100%; margin-bottom:20px; text-align:left; }
+  .summary-title { font-family:'Outfit'; font-weight:700; font-size:0.9rem; margin-bottom:12px; }
+  .summary-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:0.85rem; }
+  .summary-row:last-child { border:none; }
+  .summary-label { color:var(--gray); }
+  .summary-val { font-weight:700; }
+  .donate-card { background:linear-gradient(135deg,var(--blue),var(--teal-dim)); border-radius:16px; padding:24px; max-width:340px; width:100%; margin-bottom:24px; }
+  .donate-text { font-size:0.9rem; margin-bottom:14px; line-height:1.5; }
+  .donate-link { display:inline-block; background:var(--yellow); color:var(--dark); padding:12px 28px; border-radius:100px; font-weight:700; font-size:0.9rem; text-decoration:none; }
+  .over-btns { display:flex; gap:10px; max-width:300px; width:100%; }
+  .over-btns button { flex:1; padding:16px; border-radius:100px; font-family:'DM Sans'; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .over-btns .btn-play { background:var(--yellow); border:none; color:var(--dark); }
+  .over-btns .btn-share { background:transparent; border:2px solid rgba(255,255,255,0.3); color:var(--white); }
+
+  .confetti-container { position:fixed; inset:0; pointer-events:none; z-index:50; overflow:hidden; }
+  .confetti-piece { position:absolute; top:-20px; animation:cfall linear forwards; }
+  @keyframes cfall { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+  .win-flash { position:fixed; inset:0; background:rgba(0,212,215,0.15); pointer-events:none; z-index:40; animation:wf 0.6s ease-out forwards; }
+  @keyframes wf { 0%{opacity:1} 100%{opacity:0} }
+</style>
+</head>
+<body>
+
+<div class="screen" id="startScreen">
+  <div class="logo-mark">🫗</div>
+  <div class="brand-tag">charity: water presents</div>
+  <h1 class="game-title">Aqua<span>Flow</span></h1>
+  <p class="tagline">Connect the pipes. Deliver clean water. Change lives.</p>
+  <button class="start-btn" onclick="startGame()">▶ &nbsp;Start Game</button>
+  <button class="how-link" onclick="showHow()">How to Play</button>
+  <div class="water-fact-box"><strong>Did you know?</strong> 703 million people live without clean water. That's nearly 1 in 10 people on Earth.</div>
+</div>
+
+<div class="modal-overlay" id="howModal">
+  <div class="modal">
+    <h2>How to Play</h2>
+    <div class="how-step"><div class="how-icon">👆</div><div class="how-text"><b>Tap a pipe</b> to rotate it 90°. Connect water 💧 to village 🏘️.</div></div>
+    <div class="how-step"><div class="how-icon">⏱️</div><div class="how-text"><b>Beat the clock!</b> Faster = more bonus points.</div></div>
+    <div class="how-step"><div class="how-icon">💧</div><div class="how-text"><b>Watch the flow.</b> Connected pipes glow <b style="color:#00D4D7">teal</b>.</div></div>
+    <div class="how-step"><div class="how-icon">🏘️</div><div class="how-text"><b>Help real communities</b> where charity: water works!</div></div>
+    <button class="modal-close" onclick="hideHow()">Got it!</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="gameScreen">
+  <div class="game-header">
+    <div class="level-label" id="levelLabel">Level 1 — Ethiopia</div>
+    <button class="pause-btn" onclick="togglePause()">⏸</button>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-label">Score</div><div class="stat-value" id="scoreDisplay">0</div></div>
+    <div class="stat"><div class="stat-label">Timer</div><div class="stat-value timer-normal" id="timerDisplay">0:45</div></div>
+    <div class="stat"><div class="stat-label">Moves</div><div class="stat-value" id="movesDisplay">0</div></div>
+  </div>
+  <div class="grid-area"><div class="grid" id="gameGrid"></div></div>
+  <div class="game-hint" id="hintText">Tap a pipe to rotate it — connect 💧 to 🏘️</div>
+  <div class="community-bar">
+    <div class="comm-icon">🫗</div>
+    <div class="comm-info">
+      <div class="comm-name" id="commName">Tigray, Ethiopia</div>
+      <div class="comm-progress"><div class="comm-fill" id="commFill" style="width:0%"></div></div>
+      <div class="comm-count" id="commCount">0/5 communities helped</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="completeScreen">
+  <div class="complete-emoji">🎉</div>
+  <h2 class="complete-title">Water Connected!</h2>
+  <p class="complete-sub" id="completeSub"></p>
+  <div class="score-cards">
+    <div class="score-card"><div class="score-card-icon">⭐</div><div class="score-card-num" id="cScore">0</div><div class="score-card-lbl">Points</div></div>
+    <div class="score-card"><div class="score-card-icon">⏱️</div><div class="score-card-num" id="cTime">0:00</div><div class="score-card-lbl">Time Left</div></div>
+    <div class="score-card"><div class="score-card-icon">🔄</div><div class="score-card-num" id="cMoves">0</div><div class="score-card-lbl">Moves</div></div>
+  </div>
+  <div class="fact-card"><div class="fact-tag">💡 Water Fact</div><div class="fact-text" id="factText"></div></div>
+  <div class="btn-group">
+    <button class="btn-primary" onclick="nextLevel()">Next Level →</button>
+    <button class="btn-secondary" onclick="window.open('https://www.charitywater.org','_blank')">🔗 charitywater.org</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="gameOverScreen">
+  <div class="over-emoji">⏰</div>
+  <h2 class="over-title">Time's Up!</h2>
+  <p class="over-sub">The water didn't reach the village in time</p>
+  <div class="summary-card">
+    <div class="summary-title">Your Session</div>
+    <div class="summary-row"><span class="summary-label">Levels Completed</span><span class="summary-val" id="oLevels">0</span></div>
+    <div class="summary-row"><span class="summary-label">Total Score</span><span class="summary-val" id="oScore">0</span></div>
+    <div class="summary-row"><span class="summary-label">Communities Helped</span><span class="summary-val" id="oCommunities">0 🏘️</span></div>
+  </div>
+  <div class="donate-card">
+    <p class="donate-text">Want to make a real impact? Every $40 gives one person clean water for life.</p>
+    <a class="donate-link" href="https://www.charitywater.org/donate" target="_blank">Donate at charitywater.org</a>
+  </div>
+  <div class="over-btns">
+    <button class="btn-play" onclick="restartGame()">Play Again</button>
+    <button class="btn-share" onclick="shareScore()">Share</button>
+  </div>
+</div>
+
+<div class="confetti-container" id="confetti"></div>
+
+<script>
+const COMMUNITIES=[
+  {name:'Tigray, Ethiopia',country:'Ethiopia'},{name:'Ouelessebougou, Mali',country:'Mali'},
+  {name:'Rulindo, Rwanda',country:'Rwanda'},{name:'Nampula, Mozambique',country:'Mozambique'},
+  {name:'Myitkyina, Myanmar',country:'Myanmar'},{name:'Banteay Meanchey, Cambodia',country:'Cambodia'},
+  {name:'Kailali, Nepal',country:'Nepal'},{name:'Bolgatanga, Ghana',country:'Ghana'},
+  {name:'Kiryandongo, Uganda',country:'Uganda'},{name:'Mchinji, Malawi',country:'Malawi'},
+];
+const FACTS=[
+  "In Ethiopia, women and children walk an average of 3 miles daily to collect water.",
+  "785 million people lack basic drinking water — 1 in 10 people on Earth.",
+  "charity: water has funded over 137,000 water projects in 29 countries.",
+  "Every $40 donated can give one person access to clean water.",
+  "When communities get clean water, school attendance increases dramatically.",
+  "Women in developing countries walk 200 million hours per day to collect water.",
+  "100% of public donations to charity: water directly fund clean water projects.",
+  "Access to clean water can reduce child mortality by up to 50%.",
+  "A single water project can serve hundreds of people for over 20 years.",
+];
+// [top, right, bottom, left]
+const PIPES={
+  straight:[[1,0,1,0],[0,1,0,1],[1,0,1,0],[0,1,0,1]],
+  bend:[[1,1,0,0],[0,1,1,0],[0,0,1,1],[1,0,0,1]],
+  tee:[[1,1,0,1],[1,1,1,0],[0,1,1,1],[1,0,1,1]],
+};
+
+let gridSize=4,grid=[],score=0,totalScore=0,moves=0,timer=50;
+let timerInterval=null,level=1,helped=0,paused=false,active=false;
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function showHow(){document.getElementById('howModal').classList.add('show');}
+function hideHow(){document.getElementById('howModal').classList.remove('show');}
+
+// Draw pipe on a canvas
+function drawPipe(canvas,type,rotation,flowing){
+  const size=120;
+  canvas.width=size; canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  const c=size/2, w=flowing?size*0.2:size*0.14;
+  ctx.clearRect(0,0,size,size);
+  ctx.lineCap='round'; ctx.lineWidth=w;
+  if(flowing){ ctx.strokeStyle='#00D4D7'; ctx.shadowColor='#00D4D7'; ctx.shadowBlur=10; }
+  else { ctx.strokeStyle='rgba(255,255,255,0.7)'; ctx.shadowBlur=0; }
+  const o=PIPES[type][rotation%4];
+  if(o[0]){ ctx.beginPath(); ctx.moveTo(c,0); ctx.lineTo(c,c); ctx.stroke(); }
+  if(o[1]){ ctx.beginPath(); ctx.moveTo(c,c); ctx.lineTo(size,c); ctx.stroke(); }
+  if(o[2]){ ctx.beginPath(); ctx.moveTo(c,c); ctx.lineTo(c,size); ctx.stroke(); }
+  if(o[3]){ ctx.beginPath(); ctx.moveTo(0,c); ctx.lineTo(c,c); ctx.stroke(); }
+  // Center dot
+  ctx.beginPath(); ctx.arc(c,c,flowing?w*0.8:w*0.6,0,Math.PI*2);
+  ctx.fillStyle=flowing?'#00D4D7':'rgba(255,255,255,0.6)';
+  if(flowing){ ctx.shadowColor='#00D4D7'; ctx.shadowBlur=14; }
+  ctx.fill(); ctx.shadowBlur=0;
+}
+
+function generateGrid(){
+  grid=[];
+  const types=['straight','bend','tee'];
+  for(let r=0;r<gridSize;r++){
+    grid[r]=[];
+    for(let c=0;c<gridSize;c++){
+      grid[r][c]={ type:types[Math.floor(Math.random()*types.length)], rotation:Math.floor(Math.random()*4), isSource:r===0&&c===0, isTarget:r===gridSize-1&&c===gridSize-1 };
+    }
+  }
+  carvePath();
+}
+
+function carvePath(){
+  // Guaranteed path: right then down
+  const path=[];
+  for(let c=0;c<gridSize;c++) path.push([0,c]);
+  for(let r=1;r<gridSize;r++) path.push([r,gridSize-1]);
+  for(let i=0;i<path.length;i++){
+    const [r,c]=path[i];
+    if(grid[r][c].isSource||grid[r][c].isTarget) continue;
+    const prev=path[i-1]||null, next=path[i+1]||null;
+    const nT=(prev&&prev[0]<r)||(next&&next[0]<r);
+    const nB=(prev&&prev[0]>r)||(next&&next[0]>r);
+    const nL=(prev&&prev[1]<c)||(next&&next[1]<c);
+    const nR=(prev&&prev[1]>c)||(next&&next[1]>c);
+    outer: for(const t of['straight','bend','tee'])
+      for(let rot=0;rot<4;rot++){
+        const o=PIPES[t][rot];
+        if((!nT||o[0])&&(!nR||o[1])&&(!nB||o[2])&&(!nL||o[3])){
+          grid[r][c].type=t; grid[r][c].rotation=rot; break outer;
+        }
+      }
+  }
+  // Scramble
+  for(let r=0;r<gridSize;r++)
+    for(let c=0;c<gridSize;c++)
+      if(!grid[r][c].isSource&&!grid[r][c].isTarget)
+        grid[r][c].rotation=(grid[r][c].rotation+1+Math.floor(Math.random()*3))%4;
+}
+
+function checkFlow(){
+  const f=Array.from({length:gridSize},()=>Array(gridSize).fill(false));
+  const q=[[0,0]]; f[0][0]=true;
+  const dirs=[[-1,0,0,2],[0,1,1,3],[1,0,2,0],[0,-1,3,1]];
+  while(q.length){
+    const[r,c]=q.shift();
+    const p=grid[r][c];
+    const my=(p.isSource||p.isTarget)?[1,1,1,1]:PIPES[p.type][p.rotation%4];
+    for(const[dr,dc,mi,ti] of dirs){
+      const nr=r+dr,nc=c+dc;
+      if(nr<0||nr>=gridSize||nc<0||nc>=gridSize||f[nr][nc]) continue;
+      const np=grid[nr][nc];
+      const th=(np.isSource||np.isTarget)?[1,1,1,1]:PIPES[np.type][np.rotation%4];
+      if(my[mi]&&th[ti]){ f[nr][nc]=true; q.push([nr,nc]); }
+    }
+  }
+  return f;
+}
+
+function renderGrid(){
+  const el=document.getElementById('gameGrid');
+  el.style.gridTemplateColumns=`repeat(${gridSize},1fr)`;
+  el.innerHTML='';
+  const flow=checkFlow();
+  for(let r=0;r<gridSize;r++){
+    for(let c=0;c<gridSize;c++){
+      const cell=document.createElement('div');
+      cell.className='cell';
+      const p=grid[r][c], fl=flow[r][c];
+      if(p.isSource){
+        cell.classList.add('source');
+        cell.innerHTML='<span class="emoji">💧</span>';
+      } else if(p.isTarget){
+        cell.classList.add('target');
+        if(fl) cell.classList.add('flowing');
+        cell.innerHTML='<span class="emoji">🏘️</span>';
+      } else {
+        if(fl) cell.classList.add('flowing');
+        const cv=document.createElement('canvas');
+        cv.style.width='75%'; cv.style.height='75%';
+        drawPipe(cv,p.type,p.rotation,fl);
+        cell.appendChild(cv);
+        cell.onclick=()=>rotatePipe(r,c);
+      }
+      el.appendChild(cell);
+    }
+  }
+}
+
+function rotatePipe(r,c){
+  if(!active||paused) return;
+  grid[r][c].rotation=(grid[r][c].rotation+1)%4;
+  moves++;
+  document.getElementById('movesDisplay').textContent=moves;
+  renderGrid();
+  if(checkFlow()[gridSize-1][gridSize-1]) levelComplete();
+}
+
+function startTimer(){
+  const d=document.getElementById('timerDisplay');
+  timerInterval=setInterval(()=>{
+    if(paused) return;
+    timer--;
+    d.textContent=`${Math.floor(timer/60)}:${(timer%60).toString().padStart(2,'0')}`;
+    d.className=timer<=10?'stat-value timer-warn':'stat-value timer-normal';
+    if(timer<=0){ clearInterval(timerInterval); gameOver(); }
+  },1000);
+}
+
+function startGame(){ level=1; totalScore=0; helped=0; startLevel(); }
+function startLevel(){
+  score=0; moves=0;
+  timer=Math.max(25,55-(level-1)*4);
+  gridSize=Math.min(6,3+Math.ceil(level/2));
+  paused=false; active=true;
+  if(timerInterval) clearInterval(timerInterval);
+  const cm=COMMUNITIES[(level-1)%COMMUNITIES.length];
+  document.getElementById('levelLabel').textContent=`Level ${level} — ${cm.country}`;
+  document.getElementById('commName').textContent=cm.name;
+  document.getElementById('commFill').style.width=`${(helped/5)*100}%`;
+  document.getElementById('commCount').textContent=`${helped}/5 communities helped`;
+  document.getElementById('scoreDisplay').textContent=totalScore.toLocaleString();
+  document.getElementById('movesDisplay').textContent='0';
+  const d=document.getElementById('timerDisplay');
+  d.textContent=`${Math.floor(timer/60)}:${(timer%60).toString().padStart(2,'0')}`;
+  d.className='stat-value timer-normal';
+  document.getElementById('hintText').textContent='Tap a pipe to rotate it — connect 💧 to 🏘️';
+  generateGrid(); renderGrid(); showScreen('gameScreen'); startTimer();
+}
+
+function levelComplete(){
+  active=false; clearInterval(timerInterval);
+  score=500+(timer*25)+(moves<=gridSize*2?200:0);
+  totalScore+=score; helped++;
+  spawnConfetti();
+  const fl=document.createElement('div'); fl.className='win-flash';
+  document.body.appendChild(fl); setTimeout(()=>fl.remove(),700);
+  setTimeout(()=>{
+    const cm=COMMUNITIES[(level-1)%COMMUNITIES.length];
+    document.getElementById('completeSub').textContent=`${cm.name} now has clean water!`;
+    document.getElementById('cScore').textContent=score.toLocaleString();
+    document.getElementById('cTime').textContent=`${Math.floor(timer/60)}:${(timer%60).toString().padStart(2,'0')}`;
+    document.getElementById('cMoves').textContent=moves;
+    document.getElementById('factText').textContent=FACTS[Math.floor(Math.random()*FACTS.length)];
+    showScreen('completeScreen');
+  },1000);
+}
+function nextLevel(){ level++; startLevel(); }
+
+function gameOver(){
+  active=false; clearInterval(timerInterval);
+  document.getElementById('oLevels').textContent=helped;
+  document.getElementById('oScore').textContent=totalScore.toLocaleString();
+  document.getElementById('oCommunities').textContent=`${helped} 🏘️`;
+  showScreen('gameOverScreen');
+}
+function restartGame(){ startGame(); }
+function shareScore(){
+  const t=`I helped ${helped} communities get clean water in AquaFlow! 💧 Score: ${totalScore.toLocaleString()} → charitywater.org`;
+  if(navigator.share) navigator.share({title:'AquaFlow',text:t});
+  else{ navigator.clipboard.writeText(t).then(()=>alert('Score copied!')); }
+}
+function togglePause(){
+  paused=!paused;
+  document.querySelector('.pause-btn').textContent=paused?'▶':'⏸';
+  document.getElementById('hintText').textContent=paused?'⏸ PAUSED':'Tap a pipe to rotate it — connect 💧 to 🏘️';
+}
+function spawnConfetti(){
+  const c=document.getElementById('confetti'); c.innerHTML='';
+  const cols=['#FFC907','#0077C8','#00D4D7','#6BBE4A','#FFE066','#fff'];
+  for(let i=0;i<60;i++){
+    const p=document.createElement('div'); p.className='confetti-piece';
+    p.style.left=`${Math.random()*100}%`;
+    p.style.background=cols[Math.floor(Math.random()*cols.length)];
+    p.style.width=`${6+Math.random()*8}px`; p.style.height=`${6+Math.random()*8}px`;
+    p.style.borderRadius=Math.random()>0.5?'50%':'2px';
+    p.style.animationDuration=`${1.5+Math.random()*2}s`;
+    p.style.animationDelay=`${Math.random()*0.5}s`;
+    c.appendChild(p);
+  }
+  setTimeout(()=>c.innerHTML='',4000);
+}
+</script>
+</body>
+</html>
